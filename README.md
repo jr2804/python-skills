@@ -1,5 +1,9 @@
 # Python Skills
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/jr2804/python-skills/main/assets/readme/banner.jpg" alt="python-skills — agent skills for modern Python development with uv" width="100%">
+</p>
+
 > A curated collection of agent skills for modern Python development with uv.
 
 <p align="center">
