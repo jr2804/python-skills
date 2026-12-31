@@ -13,10 +13,13 @@
 # `mise run skillsets-check` resolves every source against it;
 # `mise run skillsets-verify` runs sync then check before a release.
 
-[skillsets.all]
-title = "Python Skills"
-description = "A curated collection of agent skills for modern Python development with uv."
-sources = ["./skills"]
+[skillsets.python]
+title = "Python"
+description = "Python development skills: python-ultimate, uv, and curated external skills."
+sources = [
+  "./skills",
+  { path = "gh:jr2804/pyreorder/skills/pyreorder", ref = "2026.10.1" },
+]
 
 # A category directory is a source of its own, and skillsets compose — but a
 # skillset must never serve the same skill twice, so compose categories with
@@ -42,7 +45,7 @@ sources = ["./skills"]
 # local.
 #
 # [skillsets.with-shared]
-# include = ["all"]
+# include = ["python"]
 # sources = [
 #   { path = "gh:acme/skill-library/skills/shared", ref = "v1.2.0" },
 #   # A remote skillsets declaration composes its own skillsets:

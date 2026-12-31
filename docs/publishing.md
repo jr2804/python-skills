@@ -72,10 +72,13 @@ project. This repository's own skills stay in `skills/`; a skillset can serve
 them together with external skill repositories:
 
 ```toml
-[skillsets.all]
-title = "Python Skills"
-description = "A curated collection of agent skills for modern Python development with uv."
-sources = ["./skills"]
+[skillsets.python]
+title = "Python"
+description = "Python development skills: python-ultimate, uv, and curated external skills."
+sources = [
+  "./skills",
+  { path = "gh:jr2804/pyreorder/skills/pyreorder", ref = "2026.10.1" },
+]
 ```
 
 The declaration lives in `skillsets.toml` at the repository root.

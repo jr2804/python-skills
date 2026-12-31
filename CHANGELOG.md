@@ -13,7 +13,12 @@ tag, newest first, and nothing under `Unreleased` that is already released.
 
 ### Added
 
-- Initial scaffold: skill validator, bundler, lean example skill under
-  `skills/example/`, and the documentation set.
+- `python-ultimate` skill with comprehensive Python development guidance and
+  aligned `uv run`/`uv add` rules.
+- `uv` skill for uv 0.14+: non-negotiable execution rules, project, script,
+  tool, and CI/Docker workflows.
+- `[skillsets.python]` declaration serving local skills plus the pinned
+  external `jr2804/pyreorder` skill over MCP.
+- Initial scaffold: skill validator, bundler, and the documentation set.
 
 [unreleased]: https://github.com/jr2804/python-skills/compare

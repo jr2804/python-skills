@@ -6,9 +6,10 @@ A skill is one directory under `skills/`. Its `SKILL.md` is the only file an
 agent reads before deciding to use it, so treat it as an interface: a precise
 description, a short body, and everything heavy in files the body links to.
 
-Skills are **hand-authored**, not generated: start from the example and copy
-it, then rewrite. The template never asks you to list your skills in a
-questionnaire — adding a skill is a file operation, not a re-render.
+Skills are **hand-authored**, not generated: create a new directory under
+`skills/` or follow the structure of an existing skill. The template never
+asks you to list your skills in a questionnaire — adding a skill is a file
+operation, not a re-render.
 
 ```text
 skills/<name>/
@@ -21,13 +22,11 @@ skills/<name>/
 
 ## Starting a new skill
 
-```bash
-cp -r skills/example skills/<your-skill-name>
-```
-
-Then rewrite all three parts: the `SKILL.md`, the script (or delete it), and
-the lean test that keeps the script honest. Delete `skills/example/` once real
-skills exist — it is a reference, not a placeholder to ship.
+Create `skills/<your-skill-name>/SKILL.md` with frontmatter `name` matching the
+directory and a `description` that says when to use the skill. Add `scripts/`,
+`references/`, `assets/` or `tests/` only as needed. Use the existing
+`python-ultimate` and `uv` skills as working structure examples; no placeholder
+skill ships in this repository.
 
 ## Layout: flat or by category
 

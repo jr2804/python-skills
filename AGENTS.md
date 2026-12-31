@@ -5,8 +5,9 @@ A curated collection of agent skills for modern Python development with uv.
 ## Skills
 
 - Published skills live in `skills/<name>/SKILL.md`; `skills/AGENTS.md` is their
-  local contract and the child DOX node for that subtree. Start new skills from
-  the reference: `cp -r skills/example skills/<new-name>`, then rewrite it.
+  local contract and the child DOX node for that subtree. Use existing skills
+  (`skills/python-ultimate/`, `skills/uv/`) as structure models; no placeholder
+  example skill ships.
 - A skill may live in a category directory (`skills/<category>/<name>/`), at
   most three levels below `skills/`. A directory that holds a `SKILL.md` is one
   skill and shadows everything below it, and skill names are unique across the
