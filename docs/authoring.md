@@ -1,0 +1,238 @@
+---
+title: Authoring a skill
+---
+
+A skill is one directory under `skills/`. Its `SKILL.md` is the only file an
+agent reads before deciding to use it, so treat it as an interface: a precise
+description, a short body, and everything heavy in files the body links to.
+
+Skills are **hand-authored**, not generated: start from the example and copy
+it, then rewrite. The template never asks you to list your skills in a
+questionnaire — adding a skill is a file operation, not a re-render.
+
+```text
+skills/<name>/
+├── SKILL.md          # required: frontmatter + instructions
+├── scripts/          # optional: portable scripts (PEP 723, `uv run`)
+├── references/       # optional: detail loaded only when needed
+├── assets/           # optional: templates, images, fixtures
+└── tests/            # optional: lean pytest tests, repository-only
+```
+
+## Starting a new skill
+
+```bash
+cp -r skills/example skills/<your-skill-name>
+```
+
+Then rewrite all three parts: the `SKILL.md`, the script (or delete it), and
+the lean test that keeps the script honest. Delete `skills/example/` once real
+skills exist — it is a reference, not a placeholder to ship.
+
+## Layout: flat or by category
+
+A skill is one directory under `skills/` that holds a `SKILL.md`. Both layouts
+work:
+
+```text
+skills/                     # flat
+├── essay/                  # skills/essay/SKILL.md
+└── notes/                  # skills/notes/SKILL.md
+
+skills/                     # grouped by category
+├── writing/                # a category: no SKILL.md of its own
+│   ├── essay/              # skills/writing/essay/SKILL.md
+│   └── notes/              # skills/writing/notes/SKILL.md
+└── review/                 # skills/review/SKILL.md
+```
+
+- A directory **with** a `SKILL.md` is one skill. It shadows everything below
+  it: a second `SKILL.md` underneath is invisible to every consumer, and the
+  validator rejects it. Move the nested skill out, or drop the parent's
+  `SKILL.md` and let the parent become a category.
+- A directory **without** a `SKILL.md` is a container that holds skills.
+- Discovery walks `skills/` at most **three levels deep**
+  (`MAX_SKILL_DEPTH = 3`), the limit `skillsets-mcp` applies when it scans a
+  source directory. `skills/a/b/c/SKILL.md` is published;
+  `skills/a/b/c/d/SKILL.md` is not.
+- The frontmatter `name` equals the **leaf** directory name — `essay`, never
+  the category above it.
+- Skill names are unique across the whole repository: `skills/essay/` and
+  `skills/writing/essay/` may not both be named `essay`.
+
+## Agent-agnostic skills
+
+A published skill must work with **any** Agent Skills client. There is no such
+thing as “a Claude skill” or “a Codex skill” — there are Agent Skills, and
+harnesses that load them. If you write “A Claude skill” or “put this into
+Codex”, you are documenting one client's setup, not a reusable skill. Naming a
+specific agent or harness (Claude Code, Codex, OpenClaw, Cursor, Gemini,
+Copilot, …) is a forbidden antipattern:
+
+- Do not put an agent or harness name in the skill directory or `name`
+  (`skills/claude-review/`, `name: codex-plan`).
+- Do not write descriptions or instructions that target one client ("Use this
+  in Claude Code", "OpenClaw should call …", "the Codex tool …"). State what
+  the skill does and when to use it, in client-neutral terms.
+- Do not require agent-specific tools, paths, config files or environment
+  variables. Keep `allowed-tools` to the portable spec field; do not add
+  vendor frontmatter such as `argument-hint` or `model`.
+- Put agent-specific setup outside `skills/`: dev tooling and MCP config in
+  `.config/mise/` and `.config/skillsets/conf.d/`, and the optional portable
+  manifest at the repository root (`plugin.json`).
+
+Good: `description: Review a diff for security issues. Use when checking
+changes before a commit.` Bad: `description: Security review for Claude Code
+using its Bash tool.`
+
+## Local skills vs external references
+
+Skills under `skills/` are the **portable** publication surface: the validator,
+bundler, `npx skills add`, skills.sh and the optional `plugin.json` all read
+them directly. A skillset may also reference skills in other repositories:
+
+```toml
+sources = [{ path = "gh:acme/skill-library/skills/shared", ref = "v1.2.0" }]
+```
+
+Those external references are served by `skillsets-mcp` **only** — they are
+not validated by `skills-validate`, not bundled, and invisible to portable
+installers. If another channel needs an external skill, vendor it under
+`skills/` with its license and attribution.
+
+Keep **one canonical repository per skill** and reference it from other
+repositories with a pinned `ref` (prefer a release tag; a commit also works)
+instead of copying it around. Local skills stay plain `skills/<name>/`; add
+external references in a skillset only when a consumer should get that skill
+through MCP.
+
+## What the validator reports
+
+`mise run skills-validate` checks every skill. The layout rules above are
+reported next to the frontmatter, link and script rules:
+
+| Finding | Level | Why it matters |
+|---------|-------|----------------|
+| a skill nested inside another skill | error | the parent shadows it; a consumer never sees it |
+| a skill deeper than three levels under `skills/` | error | a consumer scanning three levels deep never sees it |
+| a directory that holds no skill | warning | an empty category, or a leftover directory |
+| the same skill name twice in the repository | error | a consumer resolves skills by name |
+
+Warnings are printed by `skills-validate` and fatal in
+`skills-validate-strict`.
+
+## Frontmatter
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| `name` | yes | kebab-case, ≤ 64 chars, must equal the leaf directory name |
+| `description` | yes | what the skill does **and when to use it**; ≤ 1024 chars |
+| `license` | no | SPDX identifier, defaults to the project license |
+| `allowed-tools` | no | experimental, space-separated (`Read Bash(git:*)`) |
+| `compatibility` | no | environment requirements, ≤ 500 chars |
+| `metadata` | no | string → string map; keep it minimal |
+
+There is deliberately **no version field** — not top-level, not in
+`metadata`. Releases are git tags; users pin them with
+`npx skills add <owner>/<repo>@v1.2.3`. Portable clients accept exactly the
+fields above; Claude Code extras such as `argument-hint`, `model` or
+`when_to_use` are rejected elsewhere — keep them out of a published skill.
+
+## The description is the product
+
+An agent sees only `name` and `description` until it decides to load the skill.
+Write the description as a trigger, not as a summary:
+
+```yaml
+description: Extract text and forms from PDF files, split and merge pages.
+  Use when the user asks to read, split, merge or fill a PDF.
+```
+
+Include the words users actually say (file types, verbs, tool names). Keep it
+under ~500 characters so listings that truncate stay informative.
+
+## Body
+
+- Keep `SKILL.md` under 500 lines. `mise run skills-validate` warns above that.
+- Use `##` sections: when to use it, instructions, verification.
+- Prefer a numbered procedure with decision points over prose.
+- Link detail once, one level deep: `references/forms.md`, not a chain of links.
+- Never link outside the skill directory with a relative path — it will break
+  as soon as the skill is installed on its own.
+
+## Scripts stay portable
+
+The repository package (`python_skills`) exists for repository tooling. A
+skill directory is copied out of this repository, so it cannot import it.
+
+```python
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.13"
+# dependencies = []
+# ///
+```
+
+`uv run skills/<name>/scripts/<script>.py` installs exactly those dependencies
+on demand. Standard library first; add a dependency only when it earns its
+place. The validator warns about scripts without inline metadata or without an
+`if __name__ == "__main__"` entry point.
+
+## Lean tests, inside the skill
+
+Tests live in the skill directory (`skills/<name>/tests/`) and are collected
+by the repository suite (`pytest` includes `skills/` in its test paths). They
+must stay **lean**:
+
+- Assert structure (frontmatter names the directory, links resolve) and entry
+  points (`--help` exits zero) — that is usually one small file.
+- No network, no model calls, no fixtures heavier than the skill itself.
+- `tests/` never ships: archives exclude it, installs never see it.
+
+Two skills may ship a test file with the same name: pytest runs in importlib
+mode, so `tests/test_cli.py` can exist in more than one skill.
+
+The repository-level test `tests/test_authored_skills.py` validates every
+skill directory through the same engine CI uses, so the example stays honest
+and new skills are checked without writing dedicated tests first.
+
+## Optional: model-judged description check
+
+`mise run skills-description-check` sends every skill's description to a
+calibrated model (TypeSafe Jev) and asks one question: *does this description
+state when to use the skill?* It needs network access and a `TYPESAFE_API_KEY`
+and never runs in CI — descriptions pass at ≥ 0.7, fail at ≤ 0.3, and land in
+a review band in between. Use it when drafting a new skill; the structural
+substring warning in `skills-validate` stays the always-on check. Keys managed
+by mise (a `[env]` section in a global or project `mise` config) are picked up
+automatically — no extra export needed.
+
+## Checklist before publishing
+
+1. `mise run skills-validate-strict` — zero errors, zero warnings.
+2. `mise run skills-check` — an independent linter's read on the same files
+   (its config lives in `skill-check.config.json`; warnings are advisory,
+   `mise run skills-check-fix` repairs the mechanical ones).
+3. `mise run test` — the suite still passes with the coverage gate.
+4. `mise run skills-bundle` and inspect the archive contents.
+5. Run one real prompt against your agent.
+6. Update the skill list in `README.md` if it names skills individually.
+7. Before tagging a release, `mise run skillsets-verify` — syncs external
+   skillset sources and resolves every skillset (network). Offline CI runs only
+   `mise run skillsets-validate`.
+
+## Second-opinion linter
+
+`skills-validate` exists so this repository owns its rules. Skill-check is the
+outsider's view: a wider rule set (field order, duplicate detection, body
+limits, security scan), a 0-100 quality score per skill, and `--fix` for the
+mechanical findings. It runs in CI as `mise run skills-check` (errors fail,
+warnings stay advisory) and needs no Python — mise installs the npm package.
+`mise run skills-check-security` runs its `agent-scan` security pass locally;
+the template leaves that out of CI because it downloads scanner dependencies.
+
+One skill-check rule is off: `frontmatter.name_matches_directory`. Skill-check
+derives a skill's directory from the first path segment below its root, so for
+`skills/writing/essay/SKILL.md` it compares `name: essay` against `writing` and
+reports an error. The in-repo validator enforces the leaf-directory rule
+instead, and every other skill-check rule stays on.

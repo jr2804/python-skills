@@ -1,0 +1,29 @@
+# Changes here will be overwritten by Copier.
+# Do not edit by hand: run `copier update` instead.
+_commit: cfe8388
+_src_path: .
+author: Jan Reimes
+author_email: github@jan-reimes.de
+auto_setup_mise: false
+auto_sync_uv: skip
+description: A curated collection of agent skills for modern Python development with
+  uv.
+enable_cli: false
+enable_docs: true
+feature_groups: docs,general
+include_format_tasks: true
+include_github_actions: true
+include_lint_tasks: true
+include_mcp_tasks: true
+include_portable_plugin: false
+include_quality_tasks: true
+layout: src
+license: MIT
+package_slug: python_skills
+project_slug: python-skills
+project_title: Python Skills
+python_version: '3.14'
+release_versioning: tag
+repo_url: https://github.com/jr2804/python-skills
+skillsets_layout: file
+

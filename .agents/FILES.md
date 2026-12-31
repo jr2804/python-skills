@@ -1,0 +1,43 @@
+# AGENTS.md — FILES
+
+Single source of truth for paths, config keys, and naming conventions.
+Kept compact — agents hallucinate less when they know where definitions live.
+
+## Pattern
+
+- One file owns each class of definition (paths, config defaults, enums).
+- Import from that file. Never hard-code values in other modules.
+- Variables that address files get `_file` suffix; directories get `_dir`.
+
+## Project-specific sources of truth
+
+| What                   | Where                                                           | Key names                                       |
+| ---------------------- | --------------------------------------------------------------- | ----------------------------------------------- |
+| Package source root    | `src/python_skills/`  | `__init__.py`, `__about__.py` (version)         |
+| Test suite             | `tests/`                                                        | `test_*.py`, `conftest.py`                      |
+| Skill discovery        | `src/python_skills/skills.py`    | `MAX_SKILL_DEPTH`, `SKILL_FILENAME`, `NAME_PATTERN` |
+| Archive naming         | `src/python_skills/bundling.py`  | `archive_stem`, `EXCLUDED_TOP_LEVEL_DIRS`       |
+| Skillset declaration   | `skillsets.toml` | `[skillsets.<name>]`, `sources`, `include` |
+| Skillset validation    | `uv run skillsets-mcp validate` (dev dependency)                | schema, local sources, include graph            |
+| Skillset tasks         | `.config/mise/conf.d/skillsets.toml`                            | `skillsets-validate`, `skillsets-check`, `skillsets-sync`, `skillsets-verify` |
+| Project metadata       | `pyproject.toml`                                                | `[project]`, `[tool.pytest.ini_options]`        |
+| Linter/formatter       | `ruff.toml`                                                     | Ruff rule selection, line length                |
+| Type checker           | `ty.toml`                                                       | ty strictness                                   |
+| Markdown linter        | `.config/rumdl.toml`                                            | `line-length`, `flavor`, disabled rules         |
+| mise tasks             | `.config/mise/config.toml` + `.config/mise/conf.d/*.toml`       | `[tasks.dev]`, `[tasks.test]`, ...              |
+| Copier answers         | `.copier-answers.yml`                                           | Template version + answers (regenerated)        |
+| Pre-commit config      | `.pre-commit-config.yaml`                                       | Hook list                                       |
+| MCP server config      | `.config/mise/conf.d/mcp.toml`                                  | `[tasks.add-mcp-servers]`, tool list            |
+| Dev-feature manifest   | `.config/mise/data/dev-features.csv`                             | `enabled,category,tool,tool_value,mcp_command,mcp_name` |
+| Skillset files         | `.config/skillsets/conf.d/<group>.toml`                          | `[skillsets.<group>]` with `sources`            |
+
+## Naming conventions
+
+- **Repository name** (`project_slug`): kebab-case (`my-project`)
+- **Python package** (`package_slug`): snake_case (`my_project`)
+- **Layout**: `src/python_skills/`
+- **Test files**: `test_<module>.py`
+- **Archive stem**: the path under `skills/` joined with dashes (`writing/essay` ->
+  `writing-essay`)
+- **Template files** (in source template): `filename.ext.jinja` — the `.jinja`
+  suffix is stripped on generation

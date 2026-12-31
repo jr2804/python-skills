@@ -1,0 +1,176 @@
+---
+title: Publishing
+---
+
+Nothing here needs a build server: an agent skill repository is published by
+committing it. What you add is the metadata that makes installation one
+command.
+
+## Install channels
+
+| Channel | Command | Needs |
+|---------|---------|-------|
+| skills CLI | `npx skills add <owner>/<repo>` | public repository |
+| skills CLI, pinned | `npx skills add <owner>/<repo>@v1.2.3` | a release tag |
+| skills CLI, one skill | `npx skills add <owner>/<repo> --skill <name>` | public repository |
+| Manual | clone, then copy `skills/<name>/` into the agent's skill directory | nothing |
+
+This template ships **no Claude-specific manifests** (`marketplace.json`,
+`.claude-plugin/`) and no per-skill plugin entries. Aggregators repackage
+skills regardless; the durable distribution channel is the git repository
+itself, installable with the standard skills CLI.
+
+Skills themselves stay **agent-agnostic**: never name or target a specific
+agent or harness (Claude Code, Codex, OpenClaw, Cursor, …) in a skill's
+directory name, `name`, `description`, instructions or metadata. Any
+client-specific setup belongs outside `skills/`, never inside a published
+skill.
+
+## Versioning
+
+Git tags are the version. `uv-dynamic-versioning` derives the package version
+from them, and `skills-bundle` puts that version in the archive names. Skills
+carry no version fields of their own — the tag is the single source of truth.
+
+```bash
+git tag v0.1.0
+git push --tags
+```
+
+Before tagging a release, run
+`mise run skillsets-verify`. It runs `skillsets-mcp sync` followed by
+`skillsets-mcp check`, so external git sources and their pins are fetched and
+resolved. CI stays offline and runs only `mise run skillsets-validate`; use
+`skillsets-verify` as the release-time check whenever the declaration carries
+external sources or a pin changed.
+
+## What ships
+
+`mise run skills-bundle` writes to `dist/`:
+
+- `dist/<skill>-<version>.zip` — one installable skill (`<skill>/SKILL.md`, ...)
+- `dist/skills-<version>.zip` — every skill under a `skills/` prefix
+
+A skill in a category directory is named after its path under `skills/`, joined
+with dashes: `skills/writing/essay` becomes `dist/writing-essay-<version>.zip`,
+a top-level skill keeps `dist/<skill>-<version>.zip`. The combined archive keeps
+the category path (`skills/writing/essay/SKILL.md`), the per-skill archive holds
+the skill under its leaf directory (`essay/SKILL.md`). Two skills whose paths
+join to the same name — `skills/writing/essay` and `skills/writing-essay` — are
+refused rather than silently overwriting each other.
+
+Archives exclude caches (`__pycache__`, `*.pyc`, `.DS_Store`) and the
+repository-only directories `tests/` and `evals/`. Installed skills are capped
+at 25 MiB / 1000 files by the skills CLI, so keep fixtures lean.
+
+## Skillsets
+
+A **skillset** is a named set of skill sources that
+[skillsets-mcp](https://github.com/jr2804/skillsets-mcp) serves over MCP, so a
+host reads the skills where they already live instead of copying them into every
+project. This repository's own skills stay in `skills/`; a skillset can serve
+them together with external skill repositories:
+
+```toml
+[skillsets.all]
+title = "Python Skills"
+description = "A curated collection of agent skills for modern Python development with uv."
+sources = ["./skills"]
+```
+
+The declaration lives in `skillsets.toml` at the repository root.
+
+One `[skillsets.<name>]` table per skillset, with four keys:
+
+| Key | Meaning |
+|-----|---------|
+| `sources` | where the skills live |
+| `include` | other skillsets to compose in |
+| `title` | display name of the set |
+| `description` | one line about the set |
+
+A source is one of:
+
+- a local path — absolute, `./…`, `../…` or `~/…`; a relative path resolves
+  against the directory of the file that declares it. An unprefixed path is
+  always local
+- a backend-qualified git repository — `gh:owner/repo[/sub/dir]`,
+  `cb:owner/repo`, `gl:group/repo`, optionally with `@ref`
+- a full URL — `https://…`, `git@host:…`, `file://…`, including `/tree/<ref>/<path>`
+  URLs
+- a table — `{ path = "…", ref = "…", optional = true, kind = "skills" | "skillsets",
+  select = "…", exclude = […] }`. `kind = "skillsets"` reads a remote skillsets
+  declaration; `select`/`exclude` filter the skills it provides; `ref` pins a
+  git source only
+
+A source directory is scanned up to three levels deep, so a category directory
+is a source of its own (`sources = ["./skills/writing"]`). A local path may
+not pin a `ref`; `include` must name declared skillsets, without duplicates or
+cycles. Pin external git sources with `ref` for reproducible packs.
+
+`skillsets/` and `skillsets.toml` are rendered once and then belong to you:
+copier lists them in `_skip_if_exists`, so `copier update` never overwrites
+them. skillsets-mcp discovers them directly — every `*.toml` in `skillsets/` and
+the root `skillsets.toml`, then `.config/skillsets*` and the user layer; no
+`pyproject.toml` entry is needed. Machine-local variants (`name.local.toml`,
+`.name.toml`) are read locally but refused by `install`.
+
+`skillsets-mcp` is a dev dependency (Python 3.14+). The declaration is checked
+by:
+
+- `mise run skillsets-validate` — `uv run skillsets-mcp validate`: offline
+  schema, local-source and include-graph checks, plus duplicate skill names
+  within a skillset's closure. Part of `mise run all` and CI.
+- `mise run skillsets-sync` — `uv run skillsets-mcp sync`: fetches git sources
+  into the skillsets-mcp cache and records their commits.
+- `mise run skillsets-check` — `uv run skillsets-mcp check`: resolves every
+  skillset from the cache without touching the network; run `skillsets-sync`
+  after adding or changing a git source.
+- `mise run skillsets-verify` — `skillsets-sync` then `skillsets-check` in one
+  step: the convenience release check. It needs network access and stays out
+  of CI.
+
+A consumer installs the skillsets this repository publishes with:
+
+```bash
+uvx skillsets-mcp install <owner>/<repo>
+```
+
+`install` reads the repository's merged declaration, renames every skillset
+`<owner>-<repo>-<skillset>`, pins git sources (by commit by default, or via
+`--pin tag`/`none`), rewrites local sources inside the repository into pinned
+repository sources, refuses local sources outside it, and writes a
+self-contained file into the user's `~/.config/skillsets/conf.d/`. External git
+sources are kept as references: pin their `ref` in the declaration if
+consumers should get a fixed version.
+
+**Portability — local skills vs external references:** local skills remain
+plain `skills/<name>/SKILL.md`, so `npx skills add`, skills.sh, the optional
+`plugin.json`, `skills-validate` and `skills-bundle` see them directly. External
+sources in a skillset are a different distribution model: they are resolved by
+skillsets-mcp only, are not checked by `skills-validate`, and are not bundled.
+Vendor those skills under `skills/` (with attribution and license) if another
+tool or portable channel needs them too.
+
+**One canonical repository per skill:** keep each skill in a single repository
+and reference it from other repositories (or other skillsets) with a
+backend-qualified source and a pinned `ref`, for example
+`{ path = "gh:acme/skill-library/skills/shared", ref = "v1.2.0" }`. Prefer a
+release tag so downstream installs and `skillsets-verify` resolve the same
+commit; avoid copying shared skills into multiple repositories. Unpinned
+remote sources follow the remote default branch and can drift between
+`skillsets-sync` runs.
+
+## Discoverability
+
+- Add the repository to a directory listing such as `skills.sh`
+  (`https://skills.sh/b/<owner>/<repo>` badge once indexed — the README
+  renders it when a repository URL is set).
+- Tag a release whenever behaviour changes; users pin tags to stay stable.
+- Keep `CHANGELOG.md` honest: one entry per tag, newest first.
+- Directory groupings (`skills.sh.json`) stay hand-authored: when a directory
+  such as skills.sh supports a groupings file, write it at the root for the
+  skills you actually publish — the template does not generate one.
+- A per-skill `LICENSE.txt` is worth adding only when a skill ships under a
+  different license than the repository; otherwise the repository license and
+  the optional `license` frontmatter field cover it.
