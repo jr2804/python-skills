@@ -1,9 +1,9 @@
 # Skillsets — named sets of skill sources served over MCP by skillsets-mcp.
 #
-# One table per skillset. `sources` are directories or repositories; a relative
-# path resolves against this file's directory, so `./skills` is every skill in
-# this repository. `include` composes skillsets. A consumer installs the whole
-# file with:
+# One table per skillset. `sources` are repositories or directories. Repo-owned
+# skills use this repository's git source so the declaration works from any
+# directory; relative local paths resolve in place only. `include` composes
+# skillsets. A consumer installs the whole file with:
 #
 #   uvx skillsets-mcp install <owner>/<repo>
 #
@@ -17,7 +17,7 @@
 title = "Python"
 description = "Python development skills: python-ultimate, uv, and curated external skills."
 sources = [
-  "./skills",
+  "gh:jr2804/python-skills",
   { path = "gh:jr2804/pyreorder/skills/pyreorder", ref = "2026.10.1" },
 ]
 
@@ -28,10 +28,10 @@ sources = [
 # [skillsets.writing]
 # title = "Writing"
 # description = "The writing skills of Python Skills."
-# sources = ["./skills/writing"]
+# sources = ["gh:jr2804/python-skills/writing"]
 #
 # [skillsets.coding]
-# sources = ["./skills/coding"]
+# sources = ["gh:jr2804/python-skills/coding"]
 #
 # [skillsets.curated]
 # include = ["writing", "coding"]

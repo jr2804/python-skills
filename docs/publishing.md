@@ -76,7 +76,7 @@ them together with external skill repositories:
 title = "Python"
 description = "Python development skills: python-ultimate, uv, and curated external skills."
 sources = [
-  "./skills",
+  "gh:jr2804/python-skills",
   { path = "gh:jr2804/pyreorder/skills/pyreorder", ref = "2026.10.1" },
 ]
 ```
