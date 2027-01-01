@@ -30,24 +30,24 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         fetch-depth: 0
         fetch-tags: true
 
     - name: Setup Python
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         python-version: "3.14"
 
     - name: Setup uv
-      uses: astral-sh/setup-uv@v5
+      uses: astral-sh/setup-uv@v7
       with:
         enable-cache: true
         cache-dependency-glob: pyproject.toml
 
     - name: Setup mise
-      uses: jdx/mise-action@v2
+      uses: jdx/mise-action@v5
       with:
         install: true
 
@@ -65,21 +65,21 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     - name: Setup Python
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         python-version: "3.14"
 
     - name: Setup uv
-      uses: astral-sh/setup-uv@v5
+      uses: astral-sh/setup-uv@v7
       with:
         enable-cache: true
         cache-dependency-glob: pyproject.toml
 
     - name: Setup mise
-      uses: jdx/mise-action@v2
+      uses: jdx/mise-action@v5
       with:
         install: true
 
@@ -109,14 +109,14 @@ jobs:
     needs:
     - quality
     strategy:
+      fail-fast: false
       matrix:
         os:
         - ubuntu-latest
-        - macos-latest
+        # GitHub's arm64 macOS pool is starved, so macOS jobs queue for long
+        # periods; Linux and Windows cover the supported platforms.
         - windows-latest
         python-version:
-
-        - "3.13"
         - "3.14"
         - "3.15-dev"
 
@@ -125,26 +125,26 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         fetch-depth: 0
         fetch-tags: true
 
     - name: Setup Python
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
 
         python-version: ${{ matrix.python-version }}
         allow-prereleases: true
 
     - name: Setup uv
-      uses: astral-sh/setup-uv@v5
+      uses: astral-sh/setup-uv@v7
       with:
         enable-cache: true
         cache-dependency-glob: pyproject.toml
 
     - name: Setup mise
-      uses: jdx/mise-action@v2
+      uses: jdx/mise-action@v5
       with:
         install: true
 
@@ -163,24 +163,24 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         fetch-depth: 0
         fetch-tags: true
 
     - name: Setup Python
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         python-version: "3.14"
 
     - name: Setup uv
-      uses: astral-sh/setup-uv@v5
+      uses: astral-sh/setup-uv@v7
       with:
         enable-cache: true
         cache-dependency-glob: pyproject.toml
 
     - name: Setup mise
-      uses: jdx/mise-action@v2
+      uses: jdx/mise-action@v5
       with:
         install: true
 

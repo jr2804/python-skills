@@ -5,3 +5,7 @@ description = "Build documentation"
 # mode (UV_LINK_MODE=symlink); copy links keep the build deterministic.
 run = ["uv run --link-mode=copy zensical build"]
 
+[tasks.docs-serve]
+description = "Serve documentation locally with live reload"
+run = ["uv run --link-mode=copy zensical serve"]
+

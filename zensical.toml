@@ -2,7 +2,7 @@
 site_name = "Python Skills"
 site_description = "A curated collection of agent skills for modern Python development with uv."
 site_author = "Jan Reimes"
-site_url = "https://github.com/jr2804/python-skills"
+site_url = "https://jr2804.github.io/python-skills/"
 repo_url = "https://github.com/jr2804/python-skills"
 repo_name = "python-skills"
 copyright = "Copyright &copy; 2026 Jan Reimes"

@@ -202,7 +202,7 @@ python-skills/
 │       └── tests/              # lean tests, repository-only
 ├── scripts/                    # validate_skills.py, bundle_skills.py
 ├── docs/                       # Zensical documentation
-├── src/python_skills/     # repository tooling package
+├── src/python_skills/          # repository tooling package
 ├── tests/
 ├── .config/mise/               # task definitions
 ├── .config/skillsets/conf.d/   # dev-feature skillsets served over MCP
