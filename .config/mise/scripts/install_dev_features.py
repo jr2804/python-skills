@@ -187,12 +187,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     mcp = sub.add_parser("add-mcp-servers", help="install dev-feature tools and register MCP servers and skillsets")
-    mcp.add_argument("ai_agent", help="target assistant: claude-code, codex, opencode, ...")
+    mcp.add_argument("ai_agents", nargs="+", help="target assistants: claude-code, codex, opencode, ...")
     args = parser.parse_args(argv)
 
     failures = 0
     if args.command == "add-mcp-servers":
-        failures = add_mcp_servers(args.ai_agent, mise_env="local") + add_skillsets(args.ai_agent)
+        for agent in args.ai_agents:
+            failures += add_mcp_servers(agent, mise_env="local") + add_skillsets(agent)
     if failures:
         print(f"{failures} command(s) failed", file=sys.stderr)
         return 1

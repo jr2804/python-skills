@@ -43,7 +43,7 @@ mise all        # test + lint + format in one pass
 ## Available tools
 
 If MCP dev-features are enabled (`include_mcp_tasks`), the following may be
-available after running `mise run add-mcp-servers <agent>`, which also registers
+available after running `mise run add-mcp-servers opencode pi`, which also registers
 one `skillsets-<group>` MCP server per skillset file in
 `.config/skillsets/conf.d/`:
 

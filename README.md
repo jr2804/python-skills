@@ -158,7 +158,7 @@ dependency and requires Python 3.14+. Details:
 |------|--------------|
 | `mise dev` | install dependencies |
 | `mise test` | pytest with a 100% coverage gate |
-| `mise run add-mcp-servers <agent>` | install enabled dev-feature tools and register MCP servers and skillsets |
+| `mise run add-mcp-servers <agent>...` | install enabled dev-feature tools and register MCP servers and skillsets |
 | `mise run skills-validate` | validate every `SKILL.md` (frontmatter, links, scripts, layout) |
 | `mise run skills-validate-strict` | same, failing on warnings (CI) |
 | `mise run skills-check` | second opinion from [skill-check](https://github.com/thedaviddias/skill-check): rule set, 0-100 scores |
@@ -178,7 +178,7 @@ dependency and requires Python 3.14+. Details:
 This project includes optional AI-agent tooling. After `mise dev`, install with:
 
 ```bash
-mise run add-mcp-servers <agent>   # register MCP servers and skillsets (claude-code, codex, opencode, ...)
+mise run add-mcp-servers opencode pi   # register MCP servers and skillsets (claude-code, codex, opencode, pi, ...)
 ```
 
 Enabled tools and MCP servers are listed in `.config/mise/data/dev-features.csv`.
