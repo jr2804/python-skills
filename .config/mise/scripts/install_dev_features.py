@@ -7,8 +7,10 @@ The CSV in ``.config/mise/data/`` and the skillset files in
 task. This script is what ``mise run add-mcp-servers`` invokes.
 
 Rows with ``enabled=1`` are installed/registered; rows with ``enabled=0`` are
-dormant and actively removed (best-effort — removals of never-installed
-items do not fail the run). Only installation failures affect the exit code.
+dormant and removed only when their tool is installed in mise or their MCP
+server is present in the agent's project config (best-effort — removals of
+never-installed items do not fail the run). Only installation failures affect
+the exit code.
 
 Each skillset gets one MCP server (``skillsets-<name>``) that serves its
 skills; nothing is copied into the project.
@@ -19,7 +21,9 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -29,6 +33,23 @@ from pathlib import Path
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 SKILLSETS = Path(__file__).resolve().parents[2] / "skillsets" / "conf.d"
+MISE = "mise"
+
+# Project-level MCP config file for each supported assistant. Names are read
+# from these files; they are never rewritten or removed by this script.
+AGENT_MCP_CONFIGS: dict[str, tuple[str, ...]] = {
+    "claude-code": (".mcp.json",),
+    "codex": (".codex/config.toml",),
+    "opencode": ("opencode.jsonc", "opencode.json"),
+    "pi": (".pi/mcp.json",),
+    "cursor": (".cursor/mcp.json",),
+    "vscode": (".vscode/mcp.json",),
+    "gemini-cli": (".gemini/settings.json",),
+    "amp": (".amp/settings.json",),
+    "kiro-cli": (".kiro/settings/mcp.json",),
+    "junie": (".junie/mcp/mcp.json",),
+    "kilo-code": ("kilo.json",),
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,24 +171,73 @@ def skillsets() -> list[str]:
     return sorted(names)
 
 
+def installed_mise_tools() -> set[str]:
+    """Tool specs reported by one ``mise ls --installed`` scan."""
+    try:
+        result = subprocess.run([MISE, "ls", "--installed"], check=False, capture_output=True, text=True)  # noqa: S603
+    except OSError:
+        return set()
+    if result.returncode != 0:
+        return set()
+    return {parts[0] for line in result.stdout.splitlines() if (parts := line.split())}
+
+
+def _config_mcp_names(path: Path) -> set[str]:
+    """Tolerantly extract MCP server names mentioned in one agent config."""
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return set()
+    names = {match.group(1) or match.group(2) for match in re.finditer(r'"([^"\r\n]+)"|\'([^\'\r\n]+)\'', text)}
+    for match in re.finditer(r"\[\s*mcp_servers\.\s*([^\]\s]+)", text):
+        names.add(match.group(1).split(".", 1)[0].strip("\"'"))
+    return names
+
+
+def present_mcp_names(agent: str, root: Path | None = None) -> set[str] | None:
+    """MCP server names present in the agent's project config.
+
+    Returns ``None`` for agents without a known config location so removal
+    keeps the conservative behavior of asking ``add-mcp`` to remove them.
+    """
+    configs = AGENT_MCP_CONFIGS.get(agent)
+    if configs is None:
+        return None
+    base = Path.cwd() if root is None else root
+    names: set[str] = set()
+    for relative in configs:
+        path = base / relative
+        if path.is_file():
+            names.update(_config_mcp_names(path))
+    return names
+
+
+def _add_mcp(*args: str) -> Command:
+    """Build an ``add-mcp`` command, preferring a locally installed binary."""
+    prefix = ("add-mcp",) if shutil.which("add-mcp") else ("bun", "x", "add-mcp")
+    return Command((*prefix, *args))
+
+
 def add_mcp_servers(agent: str, mise_env: str | None = None) -> int:
     """Install enabled tools/MCP servers; best-effort remove dormant ones."""
     failures = 0
+    installed_tools = installed_mise_tools()
+    present_names = present_mcp_names(agent)
     for feature in _features():
         if not feature.enabled:
-            if feature.tool:
+            if feature.tool and feature.tool in installed_tools:
                 # ``mise uninstall`` — never ``mise remove``/``unuse``: unuse's prune
                 # step screens every tracked config on the system (1000+ files,
                 # 10-15 min on config-heavy machines) before deciding what to
                 # delete. Uninstall only removes installed versions — no scan.
                 Command(("mise", "uninstall", "--all", feature.tool)).run()
-            if feature.mcp_name:
-                Command(("bun", "x", "add-mcp", "remove", feature.mcp_name)).opt("-a", agent).opt("-y").run()
+            if feature.mcp_name and (present_names is None or feature.mcp_name in present_names):
+                _add_mcp("remove", feature.mcp_name).opt("-a", agent).opt("-y").run()
             continue
         if cmd := feature.mise_use_command(mise_env):
             failures += not cmd.run()
         if feature.mcp_command and feature.mcp_name:
-            failures += not Command(("bun", "x", "add-mcp", feature.mcp_command)).opt("-y").opt("-a", agent).opt("-n", feature.mcp_name).run()
+            failures += not _add_mcp(feature.mcp_command).opt("-y").opt("-a", agent).opt("-n", feature.mcp_name).run()
     return failures
 
 
@@ -178,7 +248,7 @@ def add_skillsets(agent: str) -> int:
         # ``--config`` names the project's skillset directory outright: plain
         # discovery would depend on where the assistant starts the server.
         serve = Command(("uvx", "skillsets-mcp", "serve", "--config", ".config/skillsets", "--skillset", name))
-        failures += not Command(("bun", "x", "add-mcp", shlex.join(serve.argv))).opt("-y").opt("-a", agent).opt("-n", f"skillsets-{name}").run()
+        failures += not _add_mcp(shlex.join(serve.argv)).opt("-y").opt("-a", agent).opt("-n", f"skillsets-{name}").run()
     return failures
 
 

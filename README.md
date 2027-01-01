@@ -182,8 +182,12 @@ mise run add-mcp-servers opencode pi   # register MCP servers and skillsets (cla
 ```
 
 Enabled tools and MCP servers are listed in `.config/mise/data/dev-features.csv`.
-Agent skills are served over MCP by the skillsets declared in
-`.config/skillsets/conf.d/*.toml`; nothing is copied into the project.
+Rerunning the task removes dormant rows only when the tool is installed in
+`mise` or the MCP server is present in the agent's project config; agent config
+files are never rewritten wholesale. It uses a locally installed `add-mcp`
+binary when available, otherwise `bun x add-mcp`. Agent skills are served over
+MCP by the skillsets declared in `.config/skillsets/conf.d/*.toml`; nothing is
+copied into the project.
 
 ## Project Structure
 
