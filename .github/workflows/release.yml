@@ -59,8 +59,11 @@ jobs:
 
         prefix="${year}.${month}."
         highest="$(git tag --list "${prefix}*" | sed -n "s/^${year}\\.${month}\\.\\([0-9][0-9]*\\)$/\\1/p" | sort -n | tail -n 1)"
-        counter="${highest:-0}"
-        next="$((counter + 1))"
+        if [ -z "$highest" ]; then
+          next=0
+        else
+          next="$((10#$highest + 1))"
+        fi
         version="${year}.${month}.${next}"
 
         while git rev-parse -q --verify "refs/tags/${version}" >/dev/null; do
@@ -76,6 +79,8 @@ jobs:
       run: |
         set -euo pipefail
         version="${{ steps.version.outputs.version }}"
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
         git tag -a "$version" -m "Release $version"
         git push origin "$version"
 
