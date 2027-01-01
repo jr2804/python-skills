@@ -68,7 +68,7 @@ npx skills add jr2804/python-skills
 npx skills add jr2804/python-skills --skill <skill-name>
 ```
 
-Release tags pin a version: `npx skills add <owner>/<repo>@v1.2.3`. Archives
+Release tags pin a version: `npx skills add <owner>/<repo>@2027.01.0`. Archives
 built by `mise run skills-bundle` land in `dist/` as reviewable release
 artifacts.
 

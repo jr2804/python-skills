@@ -133,7 +133,7 @@ Warnings are printed by `skills-validate` and fatal in
 
 There is deliberately **no version field** — not top-level, not in
 `metadata`. Releases are git tags; users pin them with
-`npx skills add <owner>/<repo>@v1.2.3`. Portable clients accept exactly the
+`npx skills add <owner>/<repo>@2027.01.0`. Portable clients accept exactly the
 fields above; Claude Code extras such as `argument-hint`, `model` or
 `when_to_use` are rejected elsewhere — keep them out of a published skill.
 

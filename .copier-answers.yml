@@ -1,6 +1,6 @@
 # Changes here will be overwritten by Copier.
 # Do not edit by hand: run `copier update` instead.
-_commit: fe81e1b3db4e9d10705bd4d07e5297378b3bbb01
+_commit: 360fa41bdcd13eb9e91f237b63d2ed93ee584d66
 _src_path: https://github.com/jr2804/copier-skill-project.git
 author: Jan Reimes
 author_email: github@jan-reimes.de
@@ -23,7 +23,7 @@ package_slug: python_skills
 project_slug: python-skills
 project_title: Python Skills
 python_version: '3.14'
-release_versioning: tag
+release_versioning: calendar
 repo_url: https://github.com/jr2804/python-skills
 skillsets_layout: file
 
