@@ -41,7 +41,7 @@ jobs:
         python-version: "3.14"
 
     - name: Setup uv
-      uses: astral-sh/setup-uv@v7
+      uses: astral-sh/setup-uv@v10.4.2
       with:
         enable-cache: true
         cache-dependency-glob: pyproject.toml
@@ -73,7 +73,7 @@ jobs:
         python-version: "3.14"
 
     - name: Setup uv
-      uses: astral-sh/setup-uv@v7
+      uses: astral-sh/setup-uv@v10.4.2
       with:
         enable-cache: true
         cache-dependency-glob: pyproject.toml
@@ -99,7 +99,7 @@ jobs:
       run: mise run skills-bundle
 
     - name: Upload skill archives
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: skill-archives
         path: dist/*.zip
@@ -138,7 +138,7 @@ jobs:
         allow-prereleases: true
 
     - name: Setup uv
-      uses: astral-sh/setup-uv@v7
+      uses: astral-sh/setup-uv@v10.4.2
       with:
         enable-cache: true
         cache-dependency-glob: pyproject.toml
@@ -174,7 +174,7 @@ jobs:
         python-version: "3.14"
 
     - name: Setup uv
-      uses: astral-sh/setup-uv@v7
+      uses: astral-sh/setup-uv@v10.4.2
       with:
         enable-cache: true
         cache-dependency-glob: pyproject.toml

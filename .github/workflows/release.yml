@@ -35,7 +35,7 @@ jobs:
         python-version: "3.14"
 
     - name: Setup uv
-      uses: astral-sh/setup-uv@v7
+      uses: astral-sh/setup-uv@v10.4.2
       with:
         enable-cache: true
         cache-dependency-glob: pyproject.toml
@@ -90,7 +90,7 @@ jobs:
         (cd dist && sha256sum *.zip > SHA256SUMS)
 
     - name: Create release
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@v3
       with:
         tag_name: ${{ steps.version.outputs.version }}
         name: ${{ steps.version.outputs.version }}
